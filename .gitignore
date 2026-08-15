@@ -1,0 +1,69 @@
+# ===========================
+# Dataset (COCO 2017)
+# ===========================
+data/
+train2017/
+val2017/
+*.zip
+
+# ===========================
+# Model Checkpoints
+# ===========================
+checkpoints/
+*.pth
+*.pt
+
+# ===========================
+# Outputs / Generated Files
+# ===========================
+outputs/
+
+# ===========================
+# Python
+# ===========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ===========================
+# Virtual Environments
+# ===========================
+.venv/
+venv/
+env/
+ENV/
+
+# ===========================
+# Environment Variables
+# ===========================
+.env
+.env.local
+
+# ===========================
+# IDE / Editor Files
+# ===========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ===========================
+# Jupyter Notebooks
+# ===========================
+.ipynb_checkpoints/
+
+# ===========================
+# Test Images (optional)
+# ===========================
+*.jpg
+*.jpeg
+*.png
+!assets/*.png
+!assets/*.jpg
