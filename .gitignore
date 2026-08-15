@@ -65,5 +65,8 @@ Thumbs.db
 *.jpg
 *.jpeg
 *.png
+!examples/*.jpg
+!examples/*.jpeg
+!examples/*.png
 !assets/*.png
 !assets/*.jpg
