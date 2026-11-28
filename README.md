@@ -28,6 +28,7 @@ I built this project to learn how computer vision and natural language processin
   - [Train the Model](#train-the-model)
   - [Run Inference on Your Own Image](#run-inference-on-your-own-image)
   - [Evaluate the Model](#evaluate-the-model)
+  - [Run the Streamlit app](#run-the-streamlit-app)
 - [Limitations](#limitations)
 - [Future Improvements](#future-improvements)
 - [License](#license)
@@ -423,6 +424,21 @@ This will:
 - Save all generated captions to `outputs/generated_captions.json`
 
 You can optionally limit the number of images by changing `MAX_IMAGES` in `evaluate.py` (set to `None` for the full validation set).
+
+### Run the Streamlit app
+
+The Streamlit app uses the local files in `checkpoints/` when they are present. If they are absent, it downloads the model and vocabulary from the public GitHub Release tagged `vision2text-models-v1`.
+
+To prepare that release:
+
+1. On GitHub, open **Releases** and create a release with the tag `vision2text-models-v1`.
+2. Attach the files with these exact names:
+   - `image_caption_model.pth`
+   - `vocab.json`
+3. Publish the release and make sure the repository and release assets are publicly accessible.
+4. Deploy `app.py` from the `main` branch on Streamlit Community Cloud.
+
+The release assets are downloaded into `.vision2text_cache/`, not committed to the repository. To run locally, activate your Python environment and run `streamlit run app.py`; the app will use the existing checkpoint files instead of downloading release assets.
 
 ---
 

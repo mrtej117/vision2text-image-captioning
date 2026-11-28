@@ -4,4 +4,4 @@ Pillow
 nltk
 tqdm
 streamlit
-gdown
+requests

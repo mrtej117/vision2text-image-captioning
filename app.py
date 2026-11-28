@@ -1,11 +1,10 @@
-import os
 from html import escape
 from pathlib import Path
 
+import requests
 import streamlit as st
 import torch
 from PIL import Image, UnidentifiedImageError
-from streamlit.errors import StreamlitSecretNotFoundError
 from torchvision import transforms
 
 from config import (
@@ -29,27 +28,50 @@ st.set_page_config(
 
 APP_DIR = Path(__file__).resolve().parent
 CLOUD_MODEL_DIR = APP_DIR / ".vision2text_cache"
+GITHUB_RELEASE_TAG = "vision2text-models-v1"
+GITHUB_RELEASE_URL = (
+    "https://github.com/mrtej117/vision2text-image-captioning/releases/download/"
+    f"{GITHUB_RELEASE_TAG}"
+)
 
-# Map these two Drive IDs to the correct files after checking them:
-# 1pAcGmp8EsXUeXtssfquUarl5GuU7G_Gh
-# 1BzFNzWvGyzT4mJDxq96A-314BdZcmBEd
-MODEL_FILE_ID_SECRET = "MODEL_FILE_ID"
-VOCAB_FILE_ID_SECRET = "VOCAB_FILE_ID"
 
+def _download_release_asset(label, asset_name, destination):
+    if destination.is_file() and destination.stat().st_size > 0:
+        return destination
 
-def _secret(name, default=""):
-    """Read an optional Streamlit secret, while allowing local runs without one."""
+    CLOUD_MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    temporary_path = destination.with_name(destination.name + ".download")
+    if temporary_path.exists():
+        temporary_path.unlink()
+
+    asset_url = f"{GITHUB_RELEASE_URL}/{asset_name}"
     try:
-        return st.secrets.get(name, default)
-    except StreamlitSecretNotFoundError:
-        return default
+        with requests.get(asset_url, stream=True, timeout=(15, 120)) as response:
+            response.raise_for_status()
+            with temporary_path.open("wb") as downloaded_file:
+                for chunk in response.iter_content(chunk_size=1024 * 1024):
+                    if chunk:
+                        downloaded_file.write(chunk)
+    except (OSError, requests.RequestException) as exc:
+        if temporary_path.exists():
+            temporary_path.unlink()
+        raise RuntimeError(
+            f"Could not download the {label} from the GitHub Release. "
+            f"Confirm that release '{GITHUB_RELEASE_TAG}' is public and includes "
+            f"the asset '{asset_name}'."
+        ) from exc
 
+    if not temporary_path.is_file() or temporary_path.stat().st_size == 0:
+        if temporary_path.exists():
+            temporary_path.unlink()
+        raise RuntimeError(
+            f"The GitHub Release download for {label} was empty. "
+            f"Check that '{asset_name}' is attached to release "
+            f"'{GITHUB_RELEASE_TAG}'."
+        )
 
-def _is_cloud_mode():
-    return (
-        os.environ.get("VISION2TEXT_CLOUD", "").lower() == "true"
-        or str(_secret("VISION2TEXT_CLOUD", "false")).lower() == "true"
-    )
+    temporary_path.replace(destination)
+    return destination
 
 
 def _get_model_files():
@@ -58,69 +80,17 @@ def _get_model_files():
     if local_model_path.is_file() and local_vocab_path.is_file():
         return local_model_path, local_vocab_path
 
-    if not _is_cloud_mode():
-        return local_model_path, local_vocab_path
-
-    model_file_id = str(_secret(MODEL_FILE_ID_SECRET)).strip()
-    vocab_file_id = str(_secret(VOCAB_FILE_ID_SECRET)).strip()
-    if not model_file_id or not vocab_file_id:
-        raise RuntimeError(
-            "Cloud model files are not configured. In Streamlit Community "
-            "Cloud, add VISION2TEXT_CLOUD = \"true\", MODEL_FILE_ID, and "
-            "VOCAB_FILE_ID in the app's Secrets settings. Check which of "
-            "your two Google Drive IDs belongs to each file before mapping them."
-        )
-
-    try:
-        import gdown
-        import requests
-    except ImportError as exc:
-        raise RuntimeError(
-            "The gdown package is required to download model files in cloud mode."
-        ) from exc
-
-    CLOUD_MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    files = (
-        ("trained model", model_file_id, CLOUD_MODEL_DIR / "image_caption_model.pth"),
-        ("vocabulary", vocab_file_id, CLOUD_MODEL_DIR / "vocab.json"),
+    model_path = _download_release_asset(
+        "trained model",
+        "image_caption_model.pth",
+        CLOUD_MODEL_DIR / "image_caption_model.pth",
     )
-
-    for label, file_id, destination in files:
-        if destination.is_file() and destination.stat().st_size > 0:
-            continue
-
-        if destination.exists():
-            destination.unlink()
-
-        try:
-            downloaded_path = gdown.download(
-                id=file_id,
-                output=str(destination),
-                quiet=True,
-            )
-        except (
-            OSError,
-            gdown.DownloadError,
-            requests.exceptions.RequestException,
-        ) as exc:
-            raise RuntimeError(
-                f"Could not download the {label} from Google Drive. "
-                "Check the Drive ID, sharing permissions, and cloud logs."
-            ) from exc
-
-        if not downloaded_path or not destination.is_file():
-            raise RuntimeError(
-                f"Google Drive did not provide the {label}. Check the Drive ID "
-                "and make sure the file is shared with anyone who has the link."
-            )
-        if destination.stat().st_size == 0:
-            destination.unlink()
-            raise RuntimeError(
-                f"The downloaded {label} is empty. Check the Google Drive file "
-                "and try deploying again."
-            )
-
-    return files[0][2], files[1][2]
+    vocab_path = _download_release_asset(
+        "vocabulary",
+        "vocab.json",
+        CLOUD_MODEL_DIR / "vocab.json",
+    )
+    return model_path, vocab_path
 
 
 @st.cache_resource
