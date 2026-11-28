@@ -156,7 +156,9 @@ st.markdown(
         border-left: 5px solid #176b87;
         border-radius: 8px;
         background: #f1f7fa;
+        color: #102a43;
         font-size: 1.2rem;
+        font-weight: 600;
     }
     </style>
     """,
