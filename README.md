@@ -427,7 +427,9 @@ You can optionally limit the number of images by changing `MAX_IMAGES` in `evalu
 
 ### Run the Streamlit app
 
-The Streamlit app uses the local files in `checkpoints/` when they are present. If they are absent, it downloads the model and vocabulary from the public GitHub Release tagged `vision2text-models-v1`.
+The app has two sections: **Image Caption Generator** and **Sample Examples**. Uploading an image runs the existing ResNet-50 + LSTM model and displays up to five unique, diversity-aware beam-search captions. This changes inference only; the model architecture, checkpoint, and preprocessing stay the same.
+
+The app uses the local files in `checkpoints/` when they are present. If they are absent, it downloads the model and vocabulary from the public GitHub Release tagged `vision2text-models-v1`.
 
 To prepare that release:
 
@@ -440,12 +442,18 @@ To prepare that release:
 
 The release assets are downloaded into `.vision2text_cache/`, not committed to the repository. To run locally, activate your Python environment and run `streamlit run app.py`; the app will use the existing checkpoint files instead of downloading release assets.
 
+The three sample cards use individual images. Image credits and license links are shown in each card's **Show Details** section:
+
+- Surfer photo: Jeremy Bishop / Unsplash, CC0, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Surfer_under_a_wave_(Unsplash).jpg).
+- Dog photo: smerikal / Flickr, CC BY-SA 2.0; cropped from a COCO image ([source](https://www.flickr.com/photos/smerikal/8427292166/)).
+- Goalkeeper photo: PattayaPatrol / Wikimedia Commons, CC BY-SA 4.0; cropped to fit ([source](https://commons.wikimedia.org/wiki/File:DFC_5336_A_tense_moment_as_a_striker_fires_a_shot_on_goal_while_the_goalkeeper_dives_to_make_the_save_during_a_nighttime_amateur_soccer_match.jpg)).
+
 ---
 
 ## Limitations
 
 - **No attention mechanism.** The model compresses the entire image into a single 256-D vector, which means it can miss fine-grained details. Attention-based models can focus on different parts of the image while generating each word.
-- **Greedy decoding.** The model always picks the single most likely word at each step. Beam search would explore multiple candidate sequences and usually produces better captions.
+- **Similar candidate captions.** The app uses a diversity-aware beam-search penalty to reduce repeated candidates, but captions can still be similar or return fewer than five unique results.
 - **Repetition.** The model sometimes generates repetitive phrases (e.g., *"a bicycle is parked on the sidewalk by a bicycle"*), which is a common issue with basic LSTM decoders.
 - **Generic captions.** The model tends to produce safe, generic descriptions rather than detailed or specific ones. It captures the general scene but often misses finer actions or attributes.
 - **Frozen encoder.** The ResNet-50 encoder is completely frozen during training. Fine-tuning the later layers of ResNet might improve performance at the cost of longer training time.
@@ -455,7 +463,7 @@ The release assets are downloaded into `.vision2text_cache/`, not committed to t
 ## Future Improvements
 
 - Add an **attention mechanism** (Bahdanau or Luong attention) so the decoder can focus on relevant image regions while generating each word.
-- Implement **beam search** decoding instead of greedy decoding.
+- Compare beam-search settings on a validation sample and tune caption diversity.
 - **Fine-tune** the last few layers of ResNet-50 instead of keeping the entire encoder frozen.
 - Try a stronger encoder backbone like **ResNet-101** or **EfficientNet**.
 - Add **METEOR** and **CIDEr** evaluation metrics alongside BLEU.

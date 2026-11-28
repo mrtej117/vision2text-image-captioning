@@ -61,3 +61,24 @@ class ImageCaptioningModel(nn.Module):
         )
 
         return caption
+
+    @torch.no_grad()
+    def generate_captions(
+        self,
+        image,
+        vocab,
+        num_captions=5,
+        beam_width=5,
+        max_length=20,
+        diversity_penalty=0.8,
+    ):
+        """Generate multiple candidate captions for one image."""
+        features = self.encoder(image)
+        return self.decoder.generate_captions(
+            features,
+            vocab,
+            num_captions=num_captions,
+            beam_width=beam_width,
+            max_length=max_length,
+            diversity_penalty=diversity_penalty,
+        )

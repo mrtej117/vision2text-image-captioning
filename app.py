@@ -33,6 +33,35 @@ GITHUB_RELEASE_URL = (
     "https://github.com/mrtej117/vision2text-image-captioning/releases/download/"
     f"{GITHUB_RELEASE_TAG}"
 )
+SAMPLE_EXAMPLES = (
+    {
+        "key": "surfer",
+        "title": "Surfer",
+        "image": APP_DIR / "assets" / "sample_images" / "surfer.jpg",
+        "caption": "A surfer rides a surfboard on a wave.",
+        "credit": "Jeremy Bishop / Unsplash, CC0",
+        "source": "https://commons.wikimedia.org/wiki/File:Surfer_under_a_wave_(Unsplash).jpg",
+        "details": "An original photo shared under CC0, showing a surfer riding inside an ocean wave.",
+    },
+    {
+        "key": "black-dog",
+        "title": "Dog in the snow",
+        "image": APP_DIR / "assets" / "sample_images" / "black_dog_snow.jpg",
+        "caption": "A black dog plays in the snow.",
+        "credit": "smerikal / Flickr, CC BY-SA 2.0 (cropped)",
+        "source": "https://www.flickr.com/photos/smerikal/8427292166/",
+        "details": "A black dog runs through snow. The sample is cropped from the COCO image to fit the card.",
+    },
+    {
+        "key": "soccer-goalkeeper",
+        "title": "Soccer goalkeeper",
+        "image": APP_DIR / "assets" / "sample_images" / "soccer_goalkeeper.jpg",
+        "caption": "A soccer player plays soccer.",
+        "credit": "PattayaPatrol / Wikimedia Commons, CC BY-SA 4.0 (cropped)",
+        "source": "https://commons.wikimedia.org/wiki/File:DFC_5336_A_tense_moment_as_a_striker_fires_a_shot_on_goal_while_the_goalkeeper_dives_to_make_the_save_during_a_nighttime_amateur_soccer_match.jpg",
+        "details": "A goalkeeper dives toward the ball during a soccer match. The image is cropped to fit the card.",
+    },
+)
 
 
 def _download_release_asset(label, asset_name, destination):
@@ -72,6 +101,10 @@ def _download_release_asset(label, asset_name, destination):
 
     temporary_path.replace(destination)
     return destination
+
+
+def _toggle_sample_details(state_key):
+    st.session_state[state_key] = not st.session_state.get(state_key, False)
 
 
 def _get_model_files():
@@ -139,10 +172,51 @@ image_transform = transforms.Compose(
     ]
 )
 
+
+def _render_sample_examples():
+    st.markdown(
+        """
+        <div class="hero">
+          <h1>Sample Examples</h1>
+          <p>Explore a few examples of image captioning before uploading your own image.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    columns = st.columns(3, gap="medium")
+    for column, example in zip(columns, SAMPLE_EXAMPLES):
+        with column:
+            with st.container(border=True):
+                if example["image"].is_file():
+                    st.image(str(example["image"]), use_container_width=True)
+                else:
+                    st.error(f"Sample image is missing: {example['image'].name}")
+
+                st.markdown(f"#### {example['title']}")
+                st.markdown(f"**Caption:** {example['caption']}")
+
+                details_key = f"show_details_{example['key']}"
+                is_expanded = st.session_state.get(details_key, False)
+                st.button(
+                    "Hide Details" if is_expanded else "Show Details",
+                    key=f"toggle_{details_key}",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=_toggle_sample_details,
+                    args=(details_key,),
+                )
+
+                if is_expanded:
+                    st.write(example["details"])
+                    st.caption(example["credit"])
+                    st.markdown(f"[Image source and license]({example['source']})")
+
+
 st.markdown(
     """
     <style>
-    .main .block-container { max-width: 820px; padding-top: 2rem; }
+    .main .block-container { max-width: 1100px; padding-top: 2rem; }
     .hero {
         padding: 1.6rem 1.8rem;
         border-radius: 16px;
@@ -160,66 +234,127 @@ st.markdown(
         font-size: 1.2rem;
         font-weight: 600;
     }
+    .prediction-card {
+        margin: 0.6rem 0;
+        padding: 1rem 1.2rem;
+        border: 1px solid #d5e1e8;
+        border-radius: 10px;
+        background: #f7fafc;
+        color: #102a43;
+        font-size: 1.05rem;
+    }
+    .prediction-card-best {
+        border: 2px solid #176b87;
+        background: #e8f4f8;
+    }
+    .stButton > button[kind="primary"],
+    .stButton > button[data-testid="stBaseButton-primary"] {
+        background-color: #16803c;
+        border-color: #16803c;
+        color: #ffffff;
+    }
+    .stButton > button[kind="primary"]:hover,
+    .stButton > button[data-testid="stBaseButton-primary"]:hover {
+        background-color: #11632e;
+        border-color: #11632e;
+        color: #ffffff;
+    }
+    @media (max-width: 760px) {
+        div[data-testid="stHorizontalBlock"] {
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
+            flex: 1 1 100%;
+            width: 100%;
+        }
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-    <div class="hero">
-      <h1>Vision2Text – Image Caption Generator</h1>
-      <p>Turn an image into a short, AI-generated description.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-st.write(
-    "This project uses a **ResNet-50 CNN encoder** to extract visual features "
-    "and an **LSTM decoder** to generate a caption one word at a time."
+selected_page = st.sidebar.radio(
+    "Navigation",
+    ("Image Caption Generator", "Sample Examples"),
 )
 
-uploaded_image = st.file_uploader(
-    "Choose an image",
-    type=["jpg", "jpeg", "png"],
-    help="Supported formats: JPG, JPEG, and PNG.",
-)
+if selected_page == "Sample Examples":
+    _render_sample_examples()
+else:
+    st.markdown(
+        """
+        <div class="hero">
+          <h1>Vision2Text – Image Caption Generator</h1>
+          <p>Turn an image into five AI-generated descriptions.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.write(
+        "This project uses a **ResNet-50 CNN encoder** to extract visual features "
+        "and an **LSTM decoder** to generate a caption one word at a time."
+    )
 
-if uploaded_image is not None:
-    try:
-        image = Image.open(uploaded_image).convert("RGB")
-    except (UnidentifiedImageError, OSError) as exc:
-        st.error(f"That image could not be opened. Please choose another file. ({exc})")
-    else:
-        st.image(image, caption="Image preview", use_container_width=True)
+    uploaded_image = st.file_uploader(
+        "Choose an image",
+        type=["jpg", "jpeg", "png"],
+        help="Supported formats: JPG, JPEG, and PNG.",
+    )
 
-        if st.button("Generate Caption", type="primary"):
-            try:
-                with st.spinner("Loading the model and generating a caption..."):
-                    model, vocab, device = load_captioning_model()
-                    image_tensor = image_transform(image).unsqueeze(0).to(device)
-                    with torch.no_grad():
-                        tokens = model.caption_image(image_tensor, vocab)
-                    caption = " ".join(
-                        token
-                        for token in tokens
-                        if token not in {"<SOS>", "<EOS>", "<PAD>"}
-                    ).strip()
-                if caption:
-                    st.markdown("### Generated caption")
-                    st.markdown(
-                        f'<div class="caption-card">{escape(caption)}</div>',
-                        unsafe_allow_html=True,
-                    )
-                else:
-                    st.warning("The model did not generate a caption for this image.")
-            except (
-                FileNotFoundError,
-                OSError,
-                RuntimeError,
-                ValueError,
-                KeyError,
-            ) as exc:
-                st.error(f"Could not generate a caption: {exc}")
+    if uploaded_image is not None:
+        try:
+            image = Image.open(uploaded_image).convert("RGB")
+        except (UnidentifiedImageError, OSError) as exc:
+            st.error(
+                f"That image could not be opened. Please choose another file. ({exc})"
+            )
+        else:
+            st.image(image, caption="Image preview", use_container_width=True)
 
-st.caption("Upload another image at any time to generate a new caption.")
+            if st.button("Generate Caption", type="primary"):
+                try:
+                    with st.spinner("Loading the model and generating captions..."):
+                        model, vocab, device = load_captioning_model()
+                        image_tensor = image_transform(image).unsqueeze(0).to(device)
+                        captions = model.generate_captions(
+                            image_tensor,
+                            vocab,
+                            num_captions=5,
+                            beam_width=5,
+                        )
+
+                    if captions:
+                        st.markdown("### 5 AI-Generated Captions")
+                        if len(captions) < 5:
+                            st.caption(
+                                f"The model produced {len(captions)} unique caption(s)."
+                            )
+                        for index, caption in enumerate(captions):
+                            card_class = (
+                                "prediction-card prediction-card-best"
+                                if index == 0
+                                else "prediction-card"
+                            )
+                            label = (
+                                f"Prediction {index + 1} · Best score"
+                                if index == 0
+                                else f"Prediction {index + 1}"
+                            )
+                            st.markdown(
+                                f'<div class="{card_class}"><strong>{label}</strong>'
+                                f'<p>{escape(caption)}</p></div>',
+                                unsafe_allow_html=True,
+                            )
+                    else:
+                        st.warning("The model could not generate a caption for this image.")
+                except (
+                    FileNotFoundError,
+                    OSError,
+                    RuntimeError,
+                    ValueError,
+                    KeyError,
+                ) as exc:
+                    st.error(f"Could not generate captions: {exc}")
+
+    st.caption("Upload another image at any time to generate new captions.")

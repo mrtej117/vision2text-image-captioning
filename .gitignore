@@ -74,3 +74,4 @@ Thumbs.db
 !examples/*.png
 !assets/*.png
 !assets/*.jpg
+!assets/sample_images/*.jpg
