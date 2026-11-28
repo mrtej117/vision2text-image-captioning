@@ -3,3 +3,5 @@ torchvision
 Pillow
 nltk
 tqdm
+streamlit
+gdown

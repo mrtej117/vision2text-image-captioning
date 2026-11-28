@@ -12,6 +12,9 @@ val2017/
 checkpoints/
 *.pth
 *.pt
+.vision2text_cache/
+*.download
+*.part
 
 # ===========================
 # Outputs / Generated Files
@@ -42,6 +45,7 @@ ENV/
 # ===========================
 .env
 .env.local
+.streamlit/secrets.toml
 
 # ===========================
 # IDE / Editor Files
